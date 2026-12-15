@@ -54,16 +54,12 @@ This exports `Windows Desktop` preset to `../BMO-by-Bemora-Release/BMO-by-Bemora
 
 Need export templates first: Godot Editor → Manage Export Templates → Download, or `godot --headless --export-pack` setup. See `tools/export_windows.ps1`.
 
-## Publish to GitHub
+## Publish a release
 
-```bash
-cd "C:\Users\asd\Downloads\New folder"
-git init -b main
-git add .
-git commit -m "BMO by Bemora: non-repeating loud jukebox, 2 keepers + 2 popular placeholders"
-gh auth login
-gh repo create BMO-by-Bemora --public --source=. --push
-```
+This project already has a GitHub repository. For a new release, test the exported
+Windows build, zip the folder containing the `.exe` and its `.pck`, then attach that
+archive to a GitHub Release. Do not include copyrighted audio in a public release
+unless you have permission; use the placeholders or audio you have rights to distribute.
 
 ## Credits / legal
 
