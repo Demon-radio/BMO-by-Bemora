@@ -84,7 +84,7 @@ func _process(delta) -> void :
 func state_change():
 	prev_state = bmo_state
 	while bmo_state == prev_state:
-		bmo_state = randi_range(0, len(STATE))
+		bmo_state = randi_range(0, len(STATE) - 1)
 	if bmo_state == STATE.WALK:
 		anim.play("walk_get_up")
 		walking.emit()

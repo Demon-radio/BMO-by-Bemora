@@ -141,11 +141,14 @@ func follow_mouse() -> void :
 		char_sprite.flip_h = false
 	elif mouse_offset.x < 0 and prev.x > 0:
 		char_sprite.flip_h = true
-	prev = mouse_offset
-	mouse_offset = Vector2((DisplayServer.mouse_get_position().x - mainWindow.position.x - player_size.x / 2), (DisplayServer.mouse_get_position().y - mainWindow.position.y - player_size.y / 2))
-	mouse_offset = Vector2(mouse_offset.x * 5 / mouse_offset.length(), mouse_offset.y * 5 / mouse_offset.length())
-	if (abs(mouse_offset.x) > 2 or abs(mouse_offset.y) > 2) and abs(mouse_offset.x) != 5:
-		mainWindow.position = Vector2(clamp_width(mainWindow.position.x + mouse_offset.x), clamp_height(mainWindow.position.y + mouse_offset.y))
+		prev = mouse_offset
+		mouse_offset = Vector2((DisplayServer.mouse_get_position().x - mainWindow.position.x - player_size.x / 2), (DisplayServer.mouse_get_position().y - mainWindow.position.y - player_size.y / 2))
+		var distance := mouse_offset.length()
+		if distance < 0.001:
+			return
+		mouse_offset = mouse_offset * (5.0 / distance)
+		if abs(mouse_offset.x) > 0.1 or abs(mouse_offset.y) > 0.1:
+			mainWindow.position = Vector2(clamp_width(mainWindow.position.x + mouse_offset.x), clamp_height(mainWindow.position.y + mouse_offset.y))
 
 func drag() -> void :
 	mainWindow.position = Vector2(DisplayServer.mouse_get_position().x - player_size.x / 2, DisplayServer.mouse_get_position().y - player_size.y / 2)
@@ -209,54 +212,73 @@ func _on_timer_timeout() -> void :
 			alarm.color = color[0]
 
 func _input(_event):
-	if Input.is_action_just_pressed("menu"):
-		last_mp = DisplayServer.mouse_get_position()
-		menu.popup(Rect2(last_mp, menu_size))
-	if Input.is_action_just_pressed("pet"):
-		emit.set_emitting(true)
-	if Input.is_action_just_released("pet"):
-		emit.set_emitting(false)
-
-
-	elif Input.is_action_just_pressed("move"):
-		if alarm_bool:
-			_on_bmo_alert_off()
-		if is_walking:
+		if Input.is_action_just_pressed("menu"):
+			last_mp = DisplayServer.mouse_get_position()
+			menu.popup(Rect2(last_mp, menu_size))
+		if Input.is_action_just_pressed("pet"):
+			emit.set_emitting(true)
+		if Input.is_action_just_released("pet"):
+			emit.set_emitting(false)
+		if Input.is_action_just_pressed("move"):
+			if alarm_bool:
+				_on_bmo_alert_off()
+			if picked:
+				anim.play("pickup_end")
+				Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+				picked = false
+				return
+			if singing:
+				singing = false
+				audio.stop()
+				menu.set_item_text(Menu_IDS.SING, "Sing a Song")
+			if follow:
+				follow = false
+				menu.set_item_text(Menu_IDS.FOLLOW, "Follow mouse")
 			is_walking = false
-			anim.play("idle_blink")
-		if anim.current_animation == "sleep_loop":
-			anim.play("sleep_end")
-		elif !anim.is_playing() and !picked and !follow:
 			Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
 			anim.play("pickup_lift")
 			anim.queue("pickup_loop")
 			picked = true
-		elif picked:
-			anim.play("pickup_end")
-			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-			picked = false
 
 func _on_popup_menu_id_pressed(id: int) -> void :
 	match id:
 		Menu_IDS.FOLLOW:
-			if !anim.is_playing():
-				follow = true
-				menu.set_item_text(id, "Stop following")
-			elif follow and anim.current_animation in ["walk_diag_up", "walk_diag_dwn", "walk_get_up"]:
+			if follow:
 				follow = false
-				anim.play("idle_blink")
+				mouse_offset = Vector2.ZERO
+				prev = Vector2.ZERO
 				menu.set_item_text(id, "Follow mouse")
+				if not singing and not picked:
+					anim.play("idle_blink")
+			else:
+				if singing:
+					singing = false
+					audio.stop()
+					menu.set_item_text(Menu_IDS.SING, "Sing a Song")
+				is_walking = false
+				follow = true
+				prev = Vector2.ZERO
+				mouse_offset = Vector2.ZERO
+				anim.play("walk_diag_dwn")
+				menu.set_item_text(id, "Stop following")
 		Menu_IDS.SING:
-			if !anim.is_playing():
-				singing = true
-				play_next_song()
-				anim.play("sing")
-				menu.set_item_text(id, "Stop singing")
-			elif singing:
+			if singing:
 				menu.set_item_text(id, "Sing a Song")
 				singing = false
 				anim.play("idle_blink")
 				audio.stop()
+			else:
+				if follow:
+					follow = false
+					menu.set_item_text(Menu_IDS.FOLLOW, "Follow mouse")
+				if picked:
+					picked = false
+					Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+				is_walking = false
+				singing = true
+				play_next_song()
+				anim.play("sing")
+				menu.set_item_text(id, "Stop singing")
 
 func _on_bmo_alert_on() -> void :
 	alarm.show()
