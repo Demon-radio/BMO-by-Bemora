@@ -42,6 +42,14 @@ Old/unused songs were removed (backup on the author's Desktop in `BMO-OLD-BACKUP
 1. Install Godot 4.3 (GL Compatibility).
 2. Open this folder in Godot, open `node_2d.tscn` (main scene), press F5.
 
+## Run the automated playlist test
+With Godot 4.3 available on `PATH`, run this from the project folder:
+```sh
+godot --headless --path . --script res://tests/test_song_queue.gd
+```
+The test checks that every available song appears once per shuffle bag and
+that refilling the bag does not immediately repeat the previous song.
+
 ## Build the EXE (easy for users)
 
 PowerShell (from this folder):
