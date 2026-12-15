@@ -1,4 +1,4 @@
-[gd_scene load_steps=324 format=3 uid="uid://bu5evb05af8e4"]
+[gd_scene load_steps=323 format=3 uid="uid://bu5evb05af8e4"]
 
 [ext_resource type="Script" path="res://main.gd" id="1"]
 [ext_resource type="Texture2D" uid="uid://bqefeuttwwjog" path="res://assets/Sprites/heart.png" id="2"]
@@ -25,7 +25,6 @@
 [ext_resource type="Texture2D" uid="uid://bksmwqg1ypvyq" path="res://assets/Sprites/walk_dwn_diag.png" id="23"]
 [ext_resource type="Texture2D" uid="uid://dlvpl8g2bg17d" path="res://assets/Sprites/walk_up_diag.png" id="24"]
 [ext_resource type="Texture2D" uid="uid://bjgqa0jlyj7po" path="res://assets/Sprites/get_up.png" id="25"]
-[ext_resource type="Script" path="res://wndw.gd" id="26"]
 
 [sub_resource type="Animation" id="Animation_g0nbb"]
 length = 0.001
@@ -2796,19 +2795,8 @@ frame = 1
 
 [node name="Timer" type="Timer" parent="BMO"]
 
-[node name="Window" type="Window" parent="BMO"]
-transparent_bg = true
-position = Vector2i(0, 36)
-unresizable = true
-borderless = true
-always_on_top = true
-transparent = true
-script = ExtResource("26")
-
-[node name="Camera2D" type="Camera2D" parent="BMO/Window"]
-
 [node name="PopupMenu" type="PopupMenu" parent="."]
-visible = true
+visible = false
 always_on_top = true
 unfocusable = true
 theme = SubResource("Theme_rvsbv")
@@ -2818,10 +2806,10 @@ theme_override_font_sizes/font_size = 25
 [node name="ColorRect" type="ColorRect" parent="."]
 visible = false
 z_index = -1
-offset_left = -8260.0
-offset_top = -7550.0
-offset_right = 9120.0
-offset_bottom = 9797.0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 375.0
+offset_bottom = 425.0
 color = Color(0.309804, 0, 0, 1)
 
 [connection signal="timeout" from="Timer" to="." method="_on_timer_timeout"]
@@ -2832,4 +2820,3 @@ color = Color(0.309804, 0, 0, 1)
 [connection signal="finished" from="BMO/AudioStreamPlayer" to="BMO" method="_on_audio_stream_player_2d_finished"]
 [connection signal="timeout" from="BMO/Timer" to="BMO" method="_on_time_timeout"]
 [connection signal="id_pressed" from="PopupMenu" to="." method="_on_popup_menu_id_pressed"]
-[connection signal="index_pressed" from="PopupMenu" to="." method="_on_popup_menu_index_pressed"]

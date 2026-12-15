@@ -1,0 +1,101 @@
+name: Windows Godot smoke tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-headless:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Godot 4.3 Windows x86_64 build
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP "godot-4.3-win64.zip"
+          $install = Join-Path $env:RUNNER_TEMP "godot-4.3"
+          $url = "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_win64.exe.zip"
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          Expand-Archive -Path $archive -DestinationPath $install -Force
+          $godot = Get-ChildItem -Path $install -Filter "Godot_v4.3-stable_win64.exe" -Recurse | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $godot) { throw "Godot 4.3 Windows executable was not found in the release archive." }
+          Add-Content -Path $env:GITHUB_ENV -Value "GODOT_EXE=$godot" -Encoding utf8
+
+      - name: Import project resources
+        shell: pwsh
+        run: |
+          & "$env:GODOT_EXE" --headless --editor --path . --import
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run playlist and window behavior tests
+        shell: pwsh
+        run: |
+          $tests = @(
+            "res://tests/test_song_queue.gd",
+            "res://tests/test_window_behaviors.gd"
+          )
+          foreach ($test in $tests) {
+            Write-Host "Running $test"
+            & "$env:GODOT_EXE" --headless --path . --script $test
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Install Godot 4.3 Windows export templates
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP "godot-4.3-templates.tpz"
+          $zip = Join-Path $env:RUNNER_TEMP "godot-4.3-templates.zip"
+          $extract = Join-Path $env:RUNNER_TEMP "godot-4.3-templates"
+          $url = "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz"
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          Copy-Item -LiteralPath $archive -Destination $zip
+          Expand-Archive -LiteralPath $zip -DestinationPath $extract -Force
+          $source = Join-Path $extract "templates"
+          $target = Join-Path $env:APPDATA "Godot\export_templates\4.3.stable"
+          if (-not (Test-Path (Join-Path $source "windows_release_x86_64.exe"))) { throw "Windows release template was not found in the archive." }
+          New-Item -ItemType Directory -Force -Path $target | Out-Null
+          Copy-Item -Path (Join-Path $source "*") -Destination $target -Recurse -Force
+          $godotDir = Join-Path $env:RUNNER_TEMP "godot-command"
+          New-Item -ItemType Directory -Force -Path $godotDir | Out-Null
+          Copy-Item -LiteralPath $env:GODOT_EXE -Destination (Join-Path $godotDir "godot.exe")
+          Add-Content -Path $env:GITHUB_PATH -Value $godotDir -Encoding utf8
+      - name: Export Windows release package and verify checksums
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD "tools/export_windows.ps1"), [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count) { $errors | Format-List; exit 1 }
+          & "$PWD/tools/export_windows.ps1"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $archive = Join-Path (Split-Path $env:GITHUB_WORKSPACE -Parent) "BMO-by-Bemora-Windows-x64.zip"
+          $unpacked = Join-Path $env:RUNNER_TEMP "bmo-release-unpacked"
+          $archiveHashFile = "$archive.sha256"
+          $expectedArchiveHash = ((Get-Content -LiteralPath $archiveHashFile -Raw) -split '\s+')[0]
+          $actualArchiveHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
+          if ($expectedArchiveHash -ne $actualArchiveHash) { throw "Archive SHA-256 mismatch." }
+          Expand-Archive -LiteralPath $archive -DestinationPath $unpacked -Force
+          $sums = Join-Path $unpacked "SHA256SUMS.txt"
+          foreach ($line in Get-Content -LiteralPath $sums) {
+            $parts = $line -split '\s+', 2
+            $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $unpacked $parts[1])).Hash.ToLowerInvariant()
+            if ($actual -ne $parts[0]) { throw "SHA-256 mismatch for $($parts[1])" }
+          }
+          if (-not (Test-Path (Join-Path $unpacked "BMO-by-Bemora.exe"))) { throw "Executable missing from release archive." }
+          if (-not (Test-Path (Join-Path $unpacked "BMO-by-Bemora.pck"))) { throw "PCK missing from release archive." }
+          $artifactDir = Join-Path $env:GITHUB_WORKSPACE "dist"
+          New-Item -ItemType Directory -Force -Path $artifactDir | Out-Null
+          Copy-Item -LiteralPath $archive -Destination $artifactDir
+          Copy-Item -LiteralPath $archiveHashFile -Destination $artifactDir
+
+      - name: Upload verified Windows package
+        uses: actions/upload-artifact@v4
+        with:
+          name: BMO-by-Bemora-Windows-x64
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14

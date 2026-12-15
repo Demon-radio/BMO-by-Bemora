@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="BMO by Bemora"
-config/description="BMO Desktop Pet — fan project presented by Bemora. Right-click for menu, Sing a Song for non-repeating jukebox."
+config/description="Licensed BMO Desktop Pet by Bemora. Right-click for controls, audio settings, and help."
 config/publisher="Bemora"
 run/main_scene="res://node_2d.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")

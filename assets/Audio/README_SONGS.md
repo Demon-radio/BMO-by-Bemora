@@ -1,6 +1,6 @@
 # SONGS — what is included and how to add the popular hits
 
-## Included right now (9 songs, all BIG/LOUD)
+## Included right now (9 playlist entries)
 
 Keepers (your old songs):
 - `song_egg.mp3` — "BMO why so pregnant" (kept, ~733 KB)
@@ -17,7 +17,7 @@ Most-popular placeholders (loud, ~705 KB each):
 - `song_big_03_adventure_theme.wav` — PLACEHOLDER (Adventure Theme slot)
 - `song_big_04_bmo_party.wav` — PLACEHOLDER (BMO Party slot)
 
-The Sing player runs at +6 dB (`SONG_VOLUME_DB` in `main.gd`) so all songs sound big.
+The Sing player starts at 80% with no gain boost. Its current level appears in the menu; users can adjust it in 10% steps or mute songs.
 No-repeat shuffle: every song plays once before any repeats (`song_queue` in `main.gd`).
 
 ## How to use your real licensed copies
@@ -35,5 +35,4 @@ To use official audio you own:
 
 Missing files are skipped automatically (`ResourceLoader.exists`), so the pet never crashes if a file is absent.
 
-> Copyright: BMO / Adventure Time audio belongs to its owners (Cartoon Network etc.).
-> Do not redistribute copyrighted songs without permission. These placeholders exist so you can publish the app immediately and swap in licensed audio locally.
+> Copyright: recordings, compositions, and BMO / Adventure Time audio belong to their respective owners. Include a specific recording in a public or commercial build only when the applicable license covers that recording and its distribution. The placeholder WAVs are mock audio, not official recordings.
